@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Swell Factor Calculator — Earthworks Estimating</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f4f2ed;
+    --surface: #ffffff;
+    --surface2: #f8f7f4;
+    --border: #dedad3;
+    --border-strong: #bfbbb2;
+    --text: #1a1917;
+    --text-muted: #6b6762;
+    --text-faint: #9e9a94;
+    --accent: #c8540a;
+    --accent-light: #fdf0e8;
+    --accent-border: #e8a07a;
+    --blue: #1a5fb4;
+    --blue-light: #eef3fb;
+    --blue-border: #91b4e0;
+    --green: #2d6a2d;
+    --green-light: #eef6ee;
+    --green-border: #8ec98e;
+    --amber: #7c5200;
+    --amber-light: #fef8ec;
+    --amber-border: #e0c060;
+    --red: #b31c1c;
+    --red-light: #fdf0f0;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .app-header {
+    background: var(--text);
+    color: #fff;
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .app-header-left { display: flex; align-items: baseline; gap: 14px; }
+  .app-title { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+  .app-subtitle { font-size: 12px; color: #a09c96; font-family: var(--mono); }
+  .header-btns { display: flex; gap: 8px; }
+  .btn {
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background 0.15s, color 0.15s;
+    white-space: nowrap;
+  }
+  .btn-outline {
+    background: transparent;
+    border-color: #4a4845;
+    color: #d0cdc8;
+  }
+  .btn-outline:hover { background: #2e2c2a; color: #fff; }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .btn-primary:hover { background: #a84208; }
+  .btn-ghost {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--text-muted);
+  }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+
+  /* ── Layout ── */
+  .app-body {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 0;
+    min-height: calc(100vh - 60px);
+  }
+  .main-col { padding: 28px 32px; border-right: 1px solid var(--border); overflow-y: auto; }
+  .side-col { padding: 28px 24px; background: var(--surface); overflow-y: auto; }
+
+  /* ── Section headings ── */
+  .section-heading {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-heading::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .section { margin-bottom: 28px; }
+
+  /* ── Soil table ── */
+  .soil-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    background: var(--surface2);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  thead th.num { text-align: right; }
+  tbody tr { cursor: pointer; transition: background 0.1s; }
+  tbody tr:hover td { background: var(--surface2); }
+  tbody tr.selected td { background: var(--accent-light); }
+  tbody tr.selected td:first-child { border-left: 3px solid var(--accent); padding-left: 7px; }
+  td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td.num { text-align: right; font-family: var(--mono); font-size: 12px; }
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 1px 6px;
+    border-radius: 3px;
+    margin-left: 6px;
+    vertical-align: middle;
+    font-weight: 500;
+  }
+  .badge-high { background: var(--red-light); color: var(--red); border: 1px solid #f0b8b8; }
+  .badge-med  { background: var(--amber-light); color: var(--amber); border: 1px solid var(--amber-border); }
+  .badge-low  { background: var(--green-light); color: var(--green); border: 1px solid var(--green-border); }
+
+  /* ── Form controls ── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+  .field input, .field select {
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--text);
+    width: 100%;
+    transition: border-color 0.15s;
+  }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .field input::placeholder { color: var(--text-faint); }
+
+  /* ── Metric cards ── */
+  .metrics-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 12px; }
+  .metric-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+  }
+  .metric-card.accent { background: var(--accent-light); border-color: var(--accent-border); }
+  .metric-card.blue { background: var(--blue-light); border-color: var(--blue-border); }
+  .metric-card.green { background: var(--green-light); border-color: var(--green-border); }
+  .metric-label { font-family: var(--mono); font-size: 10px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+  .metric-val { font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--text); line-height: 1.1; }
+  .metric-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .metric-card.accent .metric-label { color: var(--accent); }
+  .metric-card.accent .metric-val { color: var(--accent); }
+  .metric-card.blue .metric-label { color: var(--blue); }
+  .metric-card.blue .metric-val { color: var(--blue); }
+  .metric-card.green .metric-label { color: var(--green); }
+  .metric-card.green .metric-val { color: var(--green); }
+
+  /* ── Total bar ── */
+  .total-bar {
+    background: var(--text);
+    color: #fff;
+    border-radius: 6px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .total-label { font-family: var(--mono); font-size: 11px; color: #a09c96; text-transform: uppercase; letter-spacing: 0.1em; }
+  .total-val { font-family: var(--mono); font-size: 28px; font-weight: 500; color: #fff; }
+  .total-breakdown { font-size: 12px; color: #a09c96; font-family: var(--mono); }
+
+  /* ── Side col: summary ── */
+  .summary-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; letter-spacing: -0.01em; }
+  .summary-block { margin-bottom: 18px; }
+  .summary-block-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-faint);
+    margin-bottom: 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border);
+  }
+  .summary-row { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 0; font-size: 13px; }
+  .summary-row .s-label { color: var(--text-muted); }
+  .summary-row .s-val { font-family: var(--mono); font-weight: 500; }
+  .summary-row.total-row { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 8px; }
+  .summary-row.total-row .s-label { font-weight: 600; color: var(--text); }
+  .summary-row.total-row .s-val { font-size: 15px; color: var(--accent); }
+
+  .conversion-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .conv-cell {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .conv-cell-label { font-size: 10px; color: var(--text-faint); margin-bottom: 2px; }
+  .conv-cell-val { font-weight: 500; }
+
+  .soil-info-panel {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+  }
+  .soil-info-name { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+  .soil-info-row { display: flex; justify-content: space-between; font-size: 12px; padding: 2px 0; }
+  .soil-info-row .lbl { color: var(--text-muted); }
+  .soil-info-row .val { font-family: var(--mono); }
+
+  .alert {
+    font-size: 12px;
+    border-radius: 4px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    border: 1px solid;
+  }
+  .alert-warn { background: var(--amber-light); border-color: var(--amber-border); color: var(--amber); }
+  .alert-info { background: var(--blue-light); border-color: var(--blue-border); color: var(--blue); }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  /* ── Waterfall cost bar ── */
+  .cost-bar-wrap { margin: 8px 0 4px; }
+  .cost-bar-track { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; display: flex; gap: 1px; }
+  .cost-bar-seg { height: 100%; transition: width 0.3s; }
+  .cost-bar-seg.cut { background: var(--accent); }
+  .cost-bar-seg.fill { background: var(--blue); }
+  .cost-bar-seg.haul { background: var(--amber); }
+  .cost-bar-legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+  .cost-bar-legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted); }
+  .cost-bar-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+  .cost-bar-dot.cut { background: var(--accent); }
+  .cost-bar-dot.fill { background: var(--blue); }
+  .cost-bar-dot.haul { background: var(--amber); }
+
+  /* ── Export modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 28px 32px;
+    width: 480px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-title { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+  .modal-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+  .modal-field { margin-bottom: 14px; }
+  .modal-field label { display: block; font-size: 12px; color: var(--text-muted); font-weight: 500; margin-bottom: 4px; }
+  .modal-field input, .modal-field textarea {
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--text);
+    width: 100%;
+  }
+  .modal-field textarea { min-height: 72px; resize: vertical; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+  .modal-close { position: absolute; top: 0; right: 0; }
+
+  /* ── Print / PDF ── */
+  @media print {
+    @page { margin: 18mm 16mm; size: A4; }
+    body { background: #fff; font-size: 12px; }
+    .app-header { background: #1a1917 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 12px 20px; }
+    .app-body { display: block; }
+    .main-col { border: none; padding: 0; }
+    .side-col { padding: 0; page-break-before: always; }
+    .header-btns, .section:has(.soil-table-wrap), .section.inputs-section { display: none; }
+    .no-print { display: none !important; }
+    .print-show { display: block !important; }
+    .total-bar { background: #1a1917 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .metric-card.accent { background: #fdf0e8 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .metric-card.blue { background: #eef3fb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .metric-card.green { background: #eef6ee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .modal-overlay { display: none !important; }
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .app-body { grid-template-columns: 1fr; }
+    .main-col { border-right: none; border-bottom: 1px solid var(--border); }
+    .form-grid-3 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 600px) {
+    .main-col, .side-col { padding: 20px 16px; }
+    .app-header { padding: 14px 16px; }
+    .form-grid, .form-grid-3 { grid-template-columns: 1fr; }
+    .metrics-row { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="app-header-left">
+    <span class="app-title">Swell Factor Calculator</span>
+    <span class="app-subtitle">earthworks estimating</span>
+  </div>
+  <div class="header-btns no-print">
+    <button class="btn btn-outline" onclick="openExportModal()">Export PDF / Print</button>
+    <button class="btn btn-outline" onclick="exportCSV()">Export CSV</button>
+    <button class="btn btn-primary" onclick="resetAll()">Reset</button>
+  </div>
+</header>
+
+<!-- BODY -->
+<div class="app-body">
+
+  <!-- LEFT: Inputs -->
+  <main class="main-col">
+
+    <!-- Soil table -->
+    <div class="section">
+      <div class="section-heading">1 — Select soil / material type</div>
+      <div class="soil-table-wrap">
+        <table id="soilTable">
+          <thead>
+            <tr>
+              <th>Material</th>
+              <th class="num">Swell %</th>
+              <th class="num">Swell factor</th>
+              <th class="num">Shrinkage %</th>
+              <th class="num">Shrink factor</th>
+              <th class="num">Load factor</th>
+              <th class="num">Bank density kg/m³</th>
+            </tr>
+          </thead>
+          <tbody id="soilRows"></tbody>
+        </table>
+      </div>
+      <p style="font-size:11px;color:var(--text-faint);margin-top:6px;">Click a row to select. Swell factor = LCM/BCM. Shrink factor = CCM/BCM. Load factor = BCM/LCM.</p>
+    </div>
+
+    <!-- Custom overrides -->
+    <div class="section inputs-section">
+      <div class="section-heading">2 — Custom factor overrides (optional)</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Swell factor (bank → loose)</label>
+          <input type="number" id="customSwell" step="0.01" min="1.00" max="2.50" placeholder="e.g. 1.25">
+        </div>
+        <div class="field">
+          <label>Shrinkage factor (bank → compacted)</label>
+          <input type="number" id="customShrink" step="0.01" min="0.50" max="1.30" placeholder="e.g. 0.90">
+        </div>
+      </div>
+    </div>
+
+    <!-- Volume inputs -->
+    <div class="section inputs-section">
+      <div class="section-heading">3 — Project volume</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Volume quantity</label>
+          <input type="number" id="bankVol" value="1000" min="0" step="10">
+        </div>
+        <div class="field">
+          <label>Volume measure type</label>
+          <select id="volType">
+            <option value="bank">Bank cubic metres (BCM)</option>
+            <option value="loose">Loose cubic metres (LCM)</option>
+            <option value="compacted">Compacted cubic metres (CCM)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rates -->
+    <div class="section inputs-section">
+      <div class="section-heading">4 — Unit rates</div>
+      <div class="form-grid-3">
+        <div class="field">
+          <label>Cut rate ($/m³ BCM)</label>
+          <input type="number" id="cutRate" value="8.00" min="0" step="0.50">
+        </div>
+        <div class="field">
+          <label>Fill / place rate ($/m³ CCM)</label>
+          <input type="number" id="fillRate" value="12.00" min="0" step="0.50">
+        </div>
+        <div class="field">
+          <label>Haul rate ($/m³ LCM)</label>
+          <input type="number" id="haulRate" value="15.00" min="0" step="0.50">
+        </div>
+        <div class="field">
+          <label>Export / tip fee ($/m³ LCM)</label>
+          <input type="number" id="tipRate" value="5.00" min="0" step="0.50">
+        </div>
+        <div class="field">
+          <label>Truck payload (m³ LCM)</label>
+          <input type="number" id="truckSize" value="10" min="1" step="1">
+        </div>
+        <div class="field">
+          <label>Currency symbol</label>
+          <input type="text" id="currSym" value="$" maxlength="3" style="font-family:var(--sans)">
+        </div>
+      </div>
+    </div>
+
+    <!-- Results volumes -->
+    <div class="section">
+      <div class="section-heading">Results — volumes</div>
+      <div class="metrics-row">
+        <div class="metric-card">
+          <div class="metric-label">Bank (BCM)</div>
+          <div class="metric-val" id="resBCM">—</div>
+          <div class="metric-sub">in-situ m³</div>
+        </div>
+        <div class="metric-card blue">
+          <div class="metric-label">Loose (LCM)</div>
+          <div class="metric-val" id="resLCM">—</div>
+          <div class="metric-sub">excavated / truck m³</div>
+        </div>
+        <div class="metric-card green">
+          <div class="metric-label">Compacted (CCM)</div>
+          <div class="metric-val" id="resCCM">—</div>
+          <div class="metric-sub">placed fill m³</div>
+        </div>
+      </div>
+      <div class="metrics-row">
+        <div class="metric-card">
+          <div class="metric-label">Truck loads</div>
+          <div class="metric-val" id="resTrucks">—</div>
+          <div class="metric-sub" id="resTruckSub">loads</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Mass (bank)</div>
+          <div class="metric-val" id="resMass">—</div>
+          <div class="metric-sub">tonnes</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Mass (loose)</div>
+          <div class="metric-val" id="resMassL">—</div>
+          <div class="metric-sub">tonnes</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results costs -->
+    <div class="section">
+      <div class="section-heading">Results — costs</div>
+      <div class="metrics-row">
+        <div class="metric-card accent">
+          <div class="metric-label">Cut cost</div>
+          <div class="metric-val" id="resCutCost">—</div>
+          <div class="metric-sub">on BCM</div>
+        </div>
+        <div class="metric-card blue">
+          <div class="metric-label">Fill cost</div>
+          <div class="metric-val" id="resFillCost">—</div>
+          <div class="metric-sub">on CCM</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Haul cost</div>
+          <div class="metric-val" id="resHaulCost">—</div>
+          <div class="metric-sub">on LCM</div>
+        </div>
+      </div>
+      <div class="metrics-row" style="grid-template-columns:1fr 1fr;">
+        <div class="metric-card">
+          <div class="metric-label">Export / tip cost</div>
+          <div class="metric-val" id="resTipCost">—</div>
+          <div class="metric-sub">on LCM</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Haul + export combined</div>
+          <div class="metric-val" id="resHaulTotal">—</div>
+          <div class="metric-sub">on LCM</div>
+        </div>
+      </div>
+
+      <div class="total-bar">
+        <div>
+          <div class="total-label">Total estimated cost</div>
+          <div class="total-val" id="resTotalCost">—</div>
+        </div>
+        <div class="total-breakdown" id="resTotalBreakdown" style="text-align:right;"></div>
+      </div>
+
+      <div class="cost-bar-wrap">
+        <div class="cost-bar-track">
+          <div class="cost-bar-seg cut" id="barCut" style="width:33%"></div>
+          <div class="cost-bar-seg fill" id="barFill" style="width:33%"></div>
+          <div class="cost-bar-seg haul" id="barHaul" style="width:34%"></div>
+        </div>
+        <div class="cost-bar-legend">
+          <div class="cost-bar-legend-item"><div class="cost-bar-dot cut"></div><span id="legendCut">Cut</span></div>
+          <div class="cost-bar-legend-item"><div class="cost-bar-dot fill"></div><span id="legendFill">Fill</span></div>
+          <div class="cost-bar-legend-item"><div class="cost-bar-dot haul"></div><span id="legendHaul">Haul + export</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Unit rate comparison table -->
+    <div class="section">
+      <div class="section-heading">Unit rate summary table</div>
+      <div class="soil-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th class="num">Rate</th>
+              <th class="num">Measure</th>
+              <th class="num">Volume</th>
+              <th class="num">Amount</th>
+            </tr>
+          </thead>
+          <tbody id="rateTable"></tbody>
+          <tfoot id="rateTableFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- RIGHT: Summary -->
+  <aside class="side-col">
+    <div class="summary-title">Project summary</div>
+
+    <div class="soil-info-panel" id="soilInfoPanel">
+      <div class="soil-info-name" id="soilInfoName">—</div>
+      <div class="soil-info-row"><span class="lbl">Swell factor</span><span class="val" id="siSwell">—</span></div>
+      <div class="soil-info-row"><span class="lbl">Shrinkage factor</span><span class="val" id="siShrink">—</span></div>
+      <div class="soil-info-row"><span class="lbl">Load factor</span><span class="val" id="siLoad">—</span></div>
+      <div class="soil-info-row"><span class="lbl">Bank density</span><span class="val" id="siDensity">—</span></div>
+    </div>
+
+    <div id="alertZone"></div>
+
+    <div class="summary-block">
+      <div class="summary-block-title">Volume conversions</div>
+      <div class="conversion-grid">
+        <div class="conv-cell">
+          <div class="conv-cell-label">BCM</div>
+          <div class="conv-cell-val" id="sBCM">—</div>
+          <div style="font-size:10px;color:var(--text-faint);">m³ bank</div>
+        </div>
+        <div class="conv-cell">
+          <div class="conv-cell-label">LCM</div>
+          <div class="conv-cell-val" id="sLCM">—</div>
+          <div style="font-size:10px;color:var(--text-faint);">m³ loose</div>
+        </div>
+        <div class="conv-cell">
+          <div class="conv-cell-label">CCM</div>
+          <div class="conv-cell-val" id="sCCM">—</div>
+          <div style="font-size:10px;color:var(--text-faint);">m³ compacted</div>
+        </div>
+        <div class="conv-cell">
+          <div class="conv-cell-label">Trucks</div>
+          <div class="conv-cell-val" id="sTrucks">—</div>
+          <div style="font-size:10px;color:var(--text-faint);" id="sTruckPayload">@ 10 m³ LCM</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="summary-block">
+      <div class="summary-block-title">Mass</div>
+      <div class="summary-row"><span class="s-label">Bank (in-situ)</span><span class="s-val" id="sMassBank">—</span></div>
+      <div class="summary-row"><span class="s-label">Loose (truck)</span><span class="s-val" id="sMassLoose">—</span></div>
+    </div>
+
+    <div class="summary-block">
+      <div class="summary-block-title">Cost breakdown</div>
+      <div class="summary-row"><span class="s-label">Cut</span><span class="s-val" id="sCut">—</span></div>
+      <div class="summary-row"><span class="s-label">Fill / compact</span><span class="s-val" id="sFill">—</span></div>
+      <div class="summary-row"><span class="s-label">Haul</span><span class="s-val" id="sHaul">—</span></div>
+      <div class="summary-row"><span class="s-label">Export / tip</span><span class="s-val" id="sTip">—</span></div>
+      <div class="summary-row total-row"><span class="s-label">Total</span><span class="s-val" id="sTotal">—</span></div>
+    </div>
+
+    <div class="summary-block">
+      <div class="summary-block-title">Unit rates applied</div>
+      <div class="summary-row"><span class="s-label">Cut rate</span><span class="s-val" id="srCut">—</span></div>
+      <div class="summary-row"><span class="s-label">Fill rate</span><span class="s-val" id="srFill">—</span></div>
+      <div class="summary-row"><span class="s-label">Haul rate</span><span class="s-val" id="srHaul">—</span></div>
+      <div class="summary-row"><span class="s-label">Tip fee</span><span class="s-val" id="srTip">—</span></div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="summary-block">
+      <div class="summary-block-title">Key ratios reference</div>
+      <div style="font-size:12px;color:var(--text-muted);line-height:1.8;">
+        <div><strong>Swell factor</strong> = LCM ÷ BCM</div>
+        <div><strong>Shrinkage factor</strong> = CCM ÷ BCM</div>
+        <div><strong>Load factor</strong> = BCM ÷ LCM</div>
+        <div style="margin-top:8px;color:var(--text-faint);font-size:11px;">
+          Cut is priced on BCM (what's in the ground).<br>
+          Haul &amp; tip is priced on LCM (what's on the truck).<br>
+          Fill is priced on CCM (what stays in the embankment).
+        </div>
+      </div>
+    </div>
+
+    <div class="no-print" style="margin-top:16px;display:flex;flex-direction:column;gap:8px;">
+      <button class="btn btn-primary" onclick="openExportModal()" style="width:100%;">Export PDF / Print</button>
+      <button class="btn btn-ghost" onclick="exportCSV()" style="width:100%;">Download CSV</button>
+    </div>
+
+    <div style="margin-top:20px;font-size:11px;color:var(--text-faint);line-height:1.7;">
+      Factors are indicative guides. Always verify with site investigation, lab testing, and project specifications. Swell and shrinkage vary with moisture content, compaction effort, and material variability.
+    </div>
+  </aside>
+</div>
+
+<!-- EXPORT MODAL -->
+<div class="modal-overlay" id="exportModal">
+  <div class="modal">
+    <div class="modal-title">Export / Print report</div>
+    <div class="modal-sub">Fill in project details to include in the report header, then print or save as PDF.</div>
+    <div class="modal-field">
+      <label>Project name</label>
+      <input type="text" id="expProject" placeholder="e.g. Lot 14 — Industrial Estate">
+    </div>
+    <div class="modal-field">
+      <label>Client / company</label>
+      <input type="text" id="expClient" placeholder="e.g. Smith Earthmoving Pty Ltd">
+    </div>
+    <div class="modal-field">
+      <label>Prepared by</label>
+      <input type="text" id="expPrepared" placeholder="e.g. J. Williams">
+    </div>
+    <div class="modal-field">
+      <label>Date</label>
+      <input type="text" id="expDate" placeholder="e.g. 2026-04-10">
+    </div>
+    <div class="modal-field">
+      <label>Notes / assumptions</label>
+      <textarea id="expNotes" placeholder="e.g. Rates exclude GST. Rock blasting not included. Tip site at 8 km."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeExportModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="doPrint()">Print / Save PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRINT HEADER (hidden normally, shown on print) -->
+<div id="printHeader" style="display:none;" class="print-show">
+  <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
+    <div>
+      <div style="font-size:18px;font-weight:600;" id="phProject"></div>
+      <div style="font-size:13px;color:#555;" id="phClient"></div>
+    </div>
+    <div style="text-align:right;font-size:12px;color:#555;">
+      <div>Prepared by: <span id="phPrepared"></span></div>
+      <div>Date: <span id="phDate"></span></div>
+    </div>
+  </div>
+  <div style="font-size:12px;color:#555;margin-bottom:12px;" id="phNotes"></div>
+  <hr style="border:none;border-top:1px solid #ccc;margin-bottom:12px;">
+</div>
+
+<script>
+/* ── Soil data ── */
+const soils = [
+  { name: 'Topsoil',             swell: 25, shrink: 15, density: 1600 },
+  { name: 'Sandy loam',          swell: 12, shrink:  8, density: 1750 },
+  { name: 'Clay (soft)',         swell: 35, shrink: 10, density: 1800 },
+  { name: 'Clay (hard)',         swell: 40, shrink: 12, density: 1900 },
+  { name: 'Silty clay',          swell: 30, shrink: 10, density: 1850 },
+  { name: 'Gravel (loose)',      swell:  8, shrink:  5, density: 1900 },
+  { name: 'Gravel (dense)',      swell: 12, shrink:  8, density: 2000 },
+  { name: 'Sand (dry)',          swell: 10, shrink:  5, density: 1650 },
+  { name: 'Sand (wet)',          swell: 12, shrink:  6, density: 1900 },
+  { name: 'Chalk',               swell: 33, shrink:  5, density: 1700 },
+  { name: 'Soft rock / shale',   swell: 50, shrink:  0, density: 2000 },
+  { name: 'Hard rock',           swell: 67, shrink: -5, density: 2600 },
+  { name: 'Blasted rock',        swell: 75, shrink: -8, density: 2500 },
+  { name: 'Peat',                swell: 25, shrink: 30, density: 1100 },
+  { name: 'Fill (mixed)',        swell: 20, shrink: 12, density: 1700 },
+  { name: 'Decomposed granite',  swell: 15, shrink:  7, density: 2100 },
+  { name: 'Laterite / ironstone',swell: 18, shrink:  8, density: 2000 },
+  { name: 'Cemented sand',       swell: 22, shrink:  6, density: 1900 },
+];
+
+let selectedIdx = 0;
+
+/* ── Render soil table ── */
+const tbody = document.getElementById('soilRows');
+soils.forEach((s, i) => {
+  const sf = (1 + s.swell/100).toFixed(3);
+  const shF = (1 - s.shrink/100).toFixed(3);
+  const lf = (1/(1 + s.swell/100)).toFixed(3);
+  let badge = '';
+  if (s.swell >= 50) badge = '<span class="badge badge-high">high swell</span>';
+  else if (s.swell >= 20) badge = '<span class="badge badge-med">med swell</span>';
+  else badge = '<span class="badge badge-low">low swell</span>';
+  const tr = document.createElement('tr');
+  tr.className = i === 0 ? 'selected' : '';
+  tr.innerHTML = `<td>${s.name}${badge}</td>
+    <td class="num">${s.swell}%</td>
+    <td class="num">${sf}</td>
+    <td class="num">${s.shrink >= 0 ? s.shrink + '%' : s.shrink + '%'}</td>
+    <td class="num">${shF}</td>
+    <td class="num">${lf}</td>
+    <td class="num">${s.density.toLocaleString()}</td>`;
+  tr.addEventListener('click', () => {
+    document.querySelectorAll('#soilRows tr').forEach(r => r.classList.remove('selected'));
+    tr.classList.add('selected');
+    selectedIdx = i;
+    document.getElementById('customSwell').value = '';
+    document.getElementById('customShrink').value = '';
+    calc();
+  });
+  tbody.appendChild(tr);
+});
+
+/* ── Helpers ── */
+function getSwell() {
+  const v = parseFloat(document.getElementById('customSwell').value);
+  return isNaN(v) ? 1 + soils[selectedIdx].swell/100 : v;
+}
+function getShrink() {
+  const v = parseFloat(document.getElementById('customShrink').value);
+  return isNaN(v) ? 1 - soils[selectedIdx].shrink/100 : v;
+}
+function currSym() { return document.getElementById('currSym').value || '$'; }
+function fmt(n) {
+  if (n >= 1000000) return (n/1000000).toFixed(2) + 'M';
+  if (n >= 10000) return (n/1000).toFixed(1) + 'k';
+  return Math.round(n).toLocaleString();
+}
+function fmtCur(n) {
+  const s = currSym();
+  if (n >= 1000000) return s + (n/1000000).toFixed(2) + 'M';
+  if (n >= 10000) return s + (n/1000).toFixed(1) + 'k';
+  return s + Math.round(n).toLocaleString();
+}
+function fmtCurFull(n) {
+  return currSym() + n.toLocaleString('en', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function pct(v, total) { return total > 0 ? Math.max(0, Math.min(100, (v/total)*100)).toFixed(1) : 0; }
+
+/* ── Main calc ── */
+function calc() {
+  const inputVol = parseFloat(document.getElementById('bankVol').value) || 0;
+  const volType = document.getElementById('volType').value;
+  const swellF = getSwell();
+  const shrinkF = getShrink();
+  const cutR = parseFloat(document.getElementById('cutRate').value) || 0;
+  const fillR = parseFloat(document.getElementById('fillRate').value) || 0;
+  const haulR = parseFloat(document.getElementById('haulRate').value) || 0;
+  const tipR = parseFloat(document.getElementById('tipRate').value) || 0;
+  const truckSz = parseFloat(document.getElementById('truckSize').value) || 10;
+  const density = soils[selectedIdx].density;
+
+  let bcm, lcm, ccm;
+  if (volType === 'bank') {
+    bcm = inputVol; lcm = bcm * swellF; ccm = bcm * shrinkF;
+  } else if (volType === 'loose') {
+    lcm = inputVol; bcm = lcm / swellF; ccm = bcm * shrinkF;
+  } else {
+    ccm = inputVol; bcm = ccm / shrinkF; lcm = bcm * swellF;
+  }
+
+  const cutCost  = bcm * cutR;
+  const fillCost = ccm * fillR;
+  const haulCost = lcm * haulR;
+  const tipCost  = lcm * tipR;
+  const haulTotal = haulCost + tipCost;
+  const total    = cutCost + fillCost + haulTotal;
+  const trucks   = Math.ceil(lcm / truckSz);
+  const massBankT = bcm * density / 1000;
+  const massLooseT = lcm * (density / swellF) / 1000;
+
+  /* Volumes */
+  document.getElementById('resBCM').textContent   = fmt(bcm);
+  document.getElementById('resLCM').textContent   = fmt(lcm);
+  document.getElementById('resCCM').textContent   = fmt(ccm);
+  document.getElementById('resTrucks').textContent = trucks.toLocaleString();
+  document.getElementById('resTruckSub').textContent = `loads @ ${truckSz} m³ LCM`;
+  document.getElementById('resMass').textContent  = fmt(massBankT);
+  document.getElementById('resMassL').textContent = fmt(massLooseT);
+
+  /* Costs */
+  document.getElementById('resCutCost').textContent  = fmtCur(cutCost);
+  document.getElementById('resFillCost').textContent = fmtCur(fillCost);
+  document.getElementById('resHaulCost').textContent = fmtCur(haulCost);
+  document.getElementById('resTipCost').textContent  = fmtCur(tipCost);
+  document.getElementById('resHaulTotal').textContent= fmtCur(haulTotal);
+  document.getElementById('resTotalCost').textContent= fmtCur(total);
+  document.getElementById('resTotalBreakdown').innerHTML =
+    `Cut ${pct(cutCost,total)}%&nbsp;&nbsp;Fill ${pct(fillCost,total)}%&nbsp;&nbsp;Haul+Tip ${pct(haulTotal,total)}%`;
+
+  /* Cost bar */
+  document.getElementById('barCut').style.width  = pct(cutCost, total) + '%';
+  document.getElementById('barFill').style.width = pct(fillCost, total) + '%';
+  document.getElementById('barHaul').style.width = pct(haulTotal, total) + '%';
+  document.getElementById('legendCut').textContent  = `Cut ${pct(cutCost,total)}%`;
+  document.getElementById('legendFill').textContent = `Fill ${pct(fillCost,total)}%`;
+  document.getElementById('legendHaul').textContent = `Haul + export ${pct(haulTotal,total)}%`;
+
+  /* Side summary */
+  const s = soils[selectedIdx];
+  document.getElementById('soilInfoName').textContent = s.name;
+  document.getElementById('siSwell').textContent   = swellF.toFixed(3) + (parseFloat(document.getElementById('customSwell').value) ? ' (custom)' : '');
+  document.getElementById('siShrink').textContent  = shrinkF.toFixed(3) + (parseFloat(document.getElementById('customShrink').value) ? ' (custom)' : '');
+  document.getElementById('siLoad').textContent    = (1/swellF).toFixed(3);
+  document.getElementById('siDensity').textContent = s.density.toLocaleString() + ' kg/m³';
+
+  document.getElementById('sBCM').textContent   = fmt(bcm) + ' m³';
+  document.getElementById('sLCM').textContent   = fmt(lcm) + ' m³';
+  document.getElementById('sCCM').textContent   = fmt(ccm) + ' m³';
+  document.getElementById('sTrucks').textContent = trucks.toLocaleString();
+  document.getElementById('sTruckPayload').textContent = `@ ${truckSz} m³ LCM`;
+  document.getElementById('sMassBank').textContent  = fmt(massBankT) + ' t';
+  document.getElementById('sMassLoose').textContent = fmt(massLooseT) + ' t';
+  document.getElementById('sCut').textContent   = fmtCur(cutCost);
+  document.getElementById('sFill').textContent  = fmtCur(fillCost);
+  document.getElementById('sHaul').textContent  = fmtCur(haulCost);
+  document.getElementById('sTip').textContent   = fmtCur(tipCost);
+  document.getElementById('sTotal').textContent = fmtCur(total);
+  document.getElementById('srCut').textContent  = currSym() + cutR.toFixed(2) + '/m³ BCM';
+  document.getElementById('srFill').textContent = currSym() + fillR.toFixed(2) + '/m³ CCM';
+  document.getElementById('srHaul').textContent = currSym() + haulR.toFixed(2) + '/m³ LCM';
+  document.getElementById('srTip').textContent  = currSym() + tipR.toFixed(2) + '/m³ LCM';
+
+  /* Alerts */
+  let alerts = '';
+  if (s.swell >= 50) alerts += `<div class="alert alert-warn">High swell material (${s.swell}%): truck volumes significantly exceed bank volume. Check haul pricing carefully.</div>`;
+  if (s.shrink < 0) alerts += `<div class="alert alert-info">Rock material: shrinkage factor >1 — compacted fill exceeds bank volume (fill expands when placed).</div>`;
+  if (s.name === 'Peat') alerts += `<div class="alert alert-warn">Peat has high shrinkage (${s.shrink}%) and poor bearing capacity. Not suitable as structural fill.</div>`;
+  document.getElementById('alertZone').innerHTML = alerts;
+
+  /* Rate table */
+  const rows = [
+    ['Cut / excavate',      currSym() + cutR.toFixed(2), '/m³ BCM', fmt(bcm) + ' m³',  fmtCurFull(cutCost)],
+    ['Fill / compact',      currSym() + fillR.toFixed(2), '/m³ CCM', fmt(ccm) + ' m³', fmtCurFull(fillCost)],
+    ['Haul (off-site)',     currSym() + haulR.toFixed(2), '/m³ LCM', fmt(lcm) + ' m³', fmtCurFull(haulCost)],
+    ['Export / tip fee',    currSym() + tipR.toFixed(2),  '/m³ LCM', fmt(lcm) + ' m³', fmtCurFull(tipCost)],
+  ];
+  const rt = document.getElementById('rateTable');
+  rt.innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td class="num"><strong>${r[4]}</strong></td></tr>`).join('');
+  document.getElementById('rateTableFoot').innerHTML = `<tr style="background:var(--surface2)"><td colspan="4" style="font-weight:600;padding:8px 10px;">Total</td><td class="num" style="font-weight:600;font-family:var(--mono);padding:8px 10px;">${fmtCurFull(total)}</td></tr>`;
+
+  /* Store for export */
+  window._calcState = { bcm, lcm, ccm, trucks, truckSz, massBankT, massLooseT, cutCost, fillCost, haulCost, tipCost, haulTotal, total, swellF, shrinkF, s, cutR, fillR, haulR, tipR };
+}
+
+/* ── Listeners ── */
+['bankVol','volType','cutRate','fillRate','haulRate','tipRate','truckSize','currSym','customSwell','customShrink'].forEach(id => {
+  document.getElementById(id).addEventListener('input', calc);
+});
+
+/* ── Reset ── */
+function resetAll() {
+  document.getElementById('bankVol').value = '1000';
+  document.getElementById('volType').value = 'bank';
+  document.getElementById('cutRate').value = '8.00';
+  document.getElementById('fillRate').value = '12.00';
+  document.getElementById('haulRate').value = '15.00';
+  document.getElementById('tipRate').value = '5.00';
+  document.getElementById('truckSize').value = '10';
+  document.getElementById('currSym').value = '$';
+  document.getElementById('customSwell').value = '';
+  document.getElementById('customShrink').value = '';
+  document.querySelectorAll('#soilRows tr').forEach((r, i) => r.classList.toggle('selected', i === 0));
+  selectedIdx = 0;
+  calc();
+}
+
+/* ── Export modal ── */
+function openExportModal() {
+  document.getElementById('expDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('exportModal').classList.add('open');
+}
+function closeExportModal() {
+  document.getElementById('exportModal').classList.remove('open');
+}
+document.getElementById('exportModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('exportModal')) closeExportModal();
+});
+
+function doPrint() {
+  const proj = document.getElementById('expProject').value;
+  const client = document.getElementById('expClient').value;
+  const prep = document.getElementById('expPrepared').value;
+  const date = document.getElementById('expDate').value;
+  const notes = document.getElementById('expNotes').value;
+  document.getElementById('phProject').textContent = proj || 'Swell Factor Estimate';
+  document.getElementById('phClient').textContent = client;
+  document.getElementById('phPrepared').textContent = prep;
+  document.getElementById('phDate').textContent = date;
+  document.getElementById('phNotes').textContent = notes ? 'Notes: ' + notes : '';
+  document.getElementById('printHeader').style.display = 'block';
+  closeExportModal();
+  setTimeout(() => { window.print(); }, 150);
+}
+
+/* ── CSV export ── */
+function exportCSV() {
+  const c = window._calcState;
+  if (!c) return;
+  const sym = currSym();
+  const rows = [
+    ['Swell Factor Calculator — Export', '', '', '', ''],
+    ['Material', c.s.name, '', '', ''],
+    ['Swell factor', c.swellF.toFixed(4), '', '', ''],
+    ['Shrinkage factor', c.shrinkF.toFixed(4), '', '', ''],
+    ['', '', '', '', ''],
+    ['VOLUMES', '', '', '', ''],
+    ['Bank (BCM)', c.bcm.toFixed(2), 'm³', '', ''],
+    ['Loose (LCM)', c.lcm.toFixed(2), 'm³', '', ''],
+    ['Compacted (CCM)', c.ccm.toFixed(2), 'm³', '', ''],
+    ['Truck loads', c.trucks, `@ ${c.truckSz} m³ LCM`, '', ''],
+    ['Mass (bank)', c.massBankT.toFixed(1), 'tonnes', '', ''],
+    ['Mass (loose)', c.massLooseT.toFixed(1), 'tonnes', '', ''],
+    ['', '', '', '', ''],
+    ['COSTS', 'Rate', 'Measure', 'Volume', 'Amount'],
+    ['Cut / excavate', sym + c.cutR.toFixed(2), '/m³ BCM', c.bcm.toFixed(2) + ' m³', c.cutCost.toFixed(2)],
+    ['Fill / compact', sym + c.fillR.toFixed(2), '/m³ CCM', c.ccm.toFixed(2) + ' m³', c.fillCost.toFixed(2)],
+    ['Haul (off-site)', sym + c.haulR.toFixed(2), '/m³ LCM', c.lcm.toFixed(2) + ' m³', c.haulCost.toFixed(2)],
+    ['Export / tip fee', sym + c.tipR.toFixed(2), '/m³ LCM', c.lcm.toFixed(2) + ' m³', c.tipCost.toFixed(2)],
+    ['TOTAL', '', '', '', c.total.toFixed(2)],
+  ];
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'swell-factor-estimate.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ── Init ── */
+calc();
+</script>
+</body>
+</html>
